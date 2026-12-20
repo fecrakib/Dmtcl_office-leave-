@@ -1,0 +1,19 @@
+/* DMTCL green theme (matches the design mock-up). Loaded after app.css. */
+:root{--navy:#0B5D3B;--teal:#0F8A55;--green:#0B7A58;--bg:#F3F8F5;--line:#CFE0D6;--band:#E2F3E8;--band-line:#0B7A58}
+.btn,.topbar{background:linear-gradient(135deg,#0B6B43,#0F8A55)}
+.welcome{background:#fff!important;color:#0B3D2A!important;border-radius:18px;box-shadow:0 4px 14px rgba(11,93,59,.12)}
+.welcome .wsm,.welcome .wname,.welcome .wrole,.welcome .wd{color:#0B3D2A!important}
+.dutycard{background:linear-gradient(160deg,#0B6B43,#0A5535);color:#fff;border-radius:20px;padding:14px;margin:12px 0;box-shadow:0 6px 16px rgba(11,93,59,.25)}
+.dc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:19px}
+.dc-date{font-size:12px;border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:5px 10px}
+.dc-row{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;text-align:center;font-size:12.5px}
+.dc-sh+.dc-sh{border-left:1px solid rgba(255,255,255,.3)}
+.dc-ic{font-size:26px;line-height:1.3}
+.tiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.tiles3 .tile{flex-direction:column;align-items:flex-start;border-radius:18px;min-height:96px;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.07)}
+.tiles3 .tile .tt b{display:block}
+.tile .chev{align-self:flex-end}
+.tl-blue{background:#E7EFFC}.tl-blue .tic{background:#CFE0FA;color:#1760D0}
+nav#nav{background:linear-gradient(135deg,#0B6B43,#094A2F);border:0}
+nav#nav button{color:#D9F2E3}
+nav#nav button.on{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}

@@ -1,0 +1,6 @@
+{
+  "appId": "bd.gov.dmtcl.office",
+  "appName": "DMTCL Office",
+  "webDir": "docs",
+  "android": { "allowMixedContent": false }
+}
