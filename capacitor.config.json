@@ -2,5 +2,9 @@
   "appId": "bd.gov.dmtcl.office",
   "appName": "DMTCL Office",
   "webDir": "docs",
+  "server": {
+    "url": "https://fecrakib.github.io/Dmtcl_office-leave-/",
+    "allowNavigation": ["fecrakib.github.io", "script.google.com", "*.googleusercontent.com"]
+  },
   "android": { "allowMixedContent": false }
 }
