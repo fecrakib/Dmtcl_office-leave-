@@ -789,11 +789,27 @@ function reportToolbar(active, extra) {
     el('button', { class: 'btn sm ' + (active === 'monthly' ? 'teal' : 'ghost'), type: 'button', onclick: function () { go('leave', { tab: 'monthly' }); } }, 'Monthly report'),
     el('button', { class: 'btn sm ' + (active === 'annual' ? 'teal' : 'ghost'), type: 'button', onclick: function () { go('leave', { tab: 'annual' }); } }, 'Annual report'), extra);
 }
+/* Save a file: browser download on the web, Save/Share sheet inside the Android app. */
+function saveBlob(blob, filename) {
+  var C = window.Capacitor, P = C && C.Plugins;
+  if (C && C.isNativePlatform && C.isNativePlatform() && P && P.Filesystem && P.Share) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var b64 = String(fr.result).split(',')[1];
+      P.Filesystem.writeFile({ path: filename, data: b64, directory: 'CACHE' })
+        .then(function (r) { return P.Share.share({ title: filename, url: r.uri, dialogTitle: 'Save or share report' }); })
+        .catch(function (e) { if (!/cancel/i.test(String(e && e.message || e))) toast('Could not save: ' + (e && e.message || e)); });
+    };
+    fr.readAsDataURL(blob);
+    return;
+  }
+  var a = el('a', { href: URL.createObjectURL(blob), download: filename });
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
 function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function downloadCsv(name, rows) {
   var text = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
-  var a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: name });
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  saveBlob(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);
 }
 /* Column title for a leave type. CL = casual leave (the yearly 20 days). */
 function typeHead(t, d) { return t === 'CL' ? 'CL' + (d && d.entitled ? ' (of ' + d.entitled + ')' : '') : t; }
@@ -1066,8 +1082,7 @@ function pdfBytes(canvases) {
 }
 function savePdf(canvases, filename) {
   var blob = new Blob([pdfBytes(canvases)], { type: 'application/pdf' });
-  var a = el('a', { href: URL.createObjectURL(blob), download: filename });
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  saveBlob(blob, filename);
   toast('PDF ready: ' + filename);
 }
 
