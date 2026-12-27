@@ -17,3 +17,17 @@
 nav#nav{background:linear-gradient(135deg,#0B6B43,#094A2F);border:0}
 nav#nav button{color:#D9F2E3}
 nav#nav button.on{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5)}
+/* Leave history table (pop-up) */
+.htable{border:1px solid #CFE0D6;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(11,93,59,.08)}
+.htable table{width:100%;border-collapse:collapse;font-size:13.5px}
+.htable th{background:#0B7A4B;color:#fff;font-weight:600;padding:10px 8px;text-align:left;white-space:nowrap}
+.htable td{padding:10px 8px;border-top:1px solid #E3EEE7}
+.htable tbody tr:nth-child(odd) td{background:#F7FBF8}
+.htable tbody tr{cursor:pointer}
+.htable tbody tr:active td{background:#E2F3E8}
+.htable .hx td{background:#fff!important;cursor:default}
+.htable .hd{text-align:center;font-weight:700;font-size:15px}
+.htable tfoot td{background:#E2F3E8;font-weight:700;border-top:2px solid #0B7A58}
+.htable .sumb tr{cursor:default}
+.htable .sumb tr:nth-child(odd) td{background:#F7FBF8}
+.htable .sumb tr:nth-child(even) td{background:#fff}
