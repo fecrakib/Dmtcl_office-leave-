@@ -1,4 +1,3 @@
-
 var App = { token: null, user: null, current: '' };
 
 function $(id) { return document.getElementById(id); }
@@ -639,7 +638,7 @@ function view_leave(root, arg) {
         el('td', {}, el('b', { text: r.name }), el('div', { class: 'muted', text: r.designation })),
         el('td', {}, el('span', { text: String(r.taken), style: 'font-weight:700;font-size:18px' }), r.other ? el('div', { class: 'muted', text: '+ ' + r.other + ' other' }) : null),
         el('td', { text: String(r.remaining), style: 'font-weight:700;font-size:18px;color:#0B6B4F' }),
-        el('td', {}, can ? el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { showHistory(hist, r, d.year, function () { go('leave'); }); } }, 'History') : el('span', { class: 'muted', text: '—' }))));
+        el('td', {}, can ? el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { showHistoryModal(r, function () { go('leave'); }); } }, 'History') : el('span', { class: 'muted', text: '—' }))));
     });
     clear(root).appendChild(el('div', {},
       el('div', { class: 'row between' }, el('div', {}, el('h2', { class: 'title', text: isAdmin() ? 'Leave dashboard' : 'My leave' }),
@@ -655,7 +654,6 @@ function view_leave(root, arg) {
       hist));
     stackify(root);
     if (isAdmin()) loadPending(pend);
-    else if (d.rows.length) showHistory(hist, d.rows[0], d.year, function () { go('leave'); }, true);
   }, function (e) { fail(root, e); });
 }
 
@@ -671,10 +669,12 @@ function loadPending(box) {
   }, function () {});
 }
 
-function actionButtons(a, after) {
+function actionButtons(a, after, skipView) {
   var wrap = el('div', { class: 'row' });
-  wrap.appendChild(el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { openForm(a.appId, false); } }, 'View'));
-  wrap.appendChild(el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { openForm(a.appId, true); } }, 'PDF'));
+  if (!skipView) {
+    wrap.appendChild(el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { openForm(a.appId, false); } }, 'View'));
+    wrap.appendChild(el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { openForm(a.appId, true); } }, 'PDF'));
+  }
   var mine = a.userId === App.user.id;
   if (isAdmin() && a.status === 'Pending') {
     var ok = el('button', { class: 'btn green sm', type: 'button' }, 'Approve'), no = el('button', { class: 'btn red sm', type: 'button' }, 'Reject');
@@ -703,6 +703,51 @@ function decide(a, decision, btn, after) {
   });
 }
 
+/* Leave history in a pop-up: numbered list of the person's leave periods */
+function showHistoryModal(row, after) {
+  var body = el('div', {}, el('p', { class: 'muted', text: 'Loading…' }));
+  var m = modal(row.name + ' – leave history', body);
+  var done = function () { m.close(); after(); };
+  api('leave.history', { userId: row.userId }).then(function (list) {
+    clear(body);
+    if (!list.length) { body.appendChild(el('p', { class: 'muted', text: 'No leave applications yet.' })); return; }
+    list = list.slice().sort(function (a, b) { return a.startDate < b.startDate ? -1 : 1; });
+    var cnt = {}; list.forEach(function (a) { cnt[a.status] = (cnt[a.status] || 0) + 1; });
+    body.appendChild(el('p', { class: 'muted', text: 'Total ' + list.length + ' application(s)  ·  ' + ['Pending', 'Approved', 'Rejected', 'Cancelled'].filter(function (k) { return cnt[k]; }).map(function (k) { return k + ': ' + cnt[k]; }).join('  ·  ') }));
+    var tb = el('tbody', {});
+    list.forEach(function (a) {
+      tb.appendChild(el('tr', { onclick: function () { openForm(a.appId, false, a, done); } },
+        el('td', { text: fmtDate(a.startDate) }), el('td', { text: fmtDate(a.endDate) }),
+        el('td', { class: 'hd', text: String(a.days) }),
+        el('td', {}, el('span', { class: 'badge b-' + a.status, text: a.status }))));
+    });
+    body.appendChild(el('div', { class: 'htable' }, el('table', {},
+      el('thead', {}, el('tr', {}, ['Start', 'End', 'Days', 'Status'].map(function (h) { return el('th', { text: h }); }))), tb)));
+    body.appendChild(el('p', { class: 'muted', style: 'font-size:12px', text: 'Tap a row to open the application (2 pages).' }));
+    /* approved leave, counted separately for each leave type */
+    var sum = {}, order = ['নৈমিত্তিক (CL)', 'অসুস্থতাজনিত', 'ঈদুল ফিতর', 'ঈদুল আজহা', 'পূজার ছুটি'], grand = 0, gapps = 0;
+    order.forEach(function (k) { sum[k] = { n: 0, d: 0 }; });
+    list.forEach(function (a) {
+      if (a.status !== 'Approved') return;
+      var k = /নৈমিত্তিক|(^|[^a-z])(cl|casual)([^a-z]|$)/i.test(a.leaveType || '') ? 'নৈমিত্তিক (CL)' : (String(a.leaveType || '').replace(/\s+/g, ' ').trim() || 'Other');
+      if (!sum[k]) { sum[k] = { n: 0, d: 0 }; order.push(k); }
+      sum[k].n++; sum[k].d += Number(a.days) || 0; grand += Number(a.days) || 0; gapps++;
+    });
+    body.appendChild(el('h4', { style: 'margin:14px 0 6px;color:#0B5D3B', text: 'Approved leave by type' }));
+    body.appendChild(el('div', { class: 'htable' }, el('table', {},
+      el('thead', {}, el('tr', {}, ['Leave type', 'Times', 'Days'].map(function (h) { return el('th', { text: h }); }))),
+      el('tbody', { class: 'sumb' }, order.map(function (k) { return el('tr', { class: 'sr' }, el('td', { text: k }), el('td', { class: 'hd', text: String(sum[k].n) }), el('td', { class: 'hd', text: String(sum[k].d) })); })),
+      el('tfoot', {}, el('tr', {}, el('td', { text: 'Total' }), el('td', { class: 'hd', text: String(gapps) }), el('td', { class: 'hd', text: String(grand) }))))));
+  }, function (e) { m.close(); toast(e.message, true); });
+}
+
+function zoomButtons(getWin) {
+  var z = function (d) { return function () { var w = getWin(); if (w && w.zoomPages) w.zoomPages(d); }; };
+  return [el('button', { class: 'btn ghost sm', type: 'button', onclick: z(-1) }, 'Zoom −'),
+    el('button', { class: 'btn ghost sm', type: 'button', onclick: z(1) }, 'Zoom +'),
+    el('button', { class: 'btn ghost sm', type: 'button', onclick: z(0) }, 'Fit')];
+}
+
 function showHistory(box, row, year, after, quiet) {
   loading(box);
   api('leave.history', { userId: row.userId }).then(function (list) {
@@ -721,17 +766,18 @@ function showHistory(box, row, year, after, quiet) {
 }
 
 /* View / download a submitted application using the original two-page form */
-function openForm(appId, download) {
+function openForm(appId, download, rec, after) {
   api('leave.get', { appId: appId }).then(function (r) {
     var ifr = el('iframe', { class: 'mod', title: 'Leave application', style: 'height:68vh' }), win = null;
-    var bar = el('div', { class: 'row', style: 'margin-bottom:8px' },
+    var bar = el('div', { class: 'row', style: 'margin-bottom:8px' }, zoomButtons(function () { return win; }),
       el('button', { class: 'btn green sm', type: 'button', onclick: function () { win && win.downloadPDF(); } }, 'PDF (both pages)'),
       el('button', { class: 'btn green sm', type: 'button', onclick: function () { win && win.downloadPDF('page1'); } }, 'Page 1 PDF'),
       el('button', { class: 'btn green sm', type: 'button', onclick: function () { win && win.downloadPDF('page2'); } }, 'Page 2 PDF'),
       el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { win && win.downloadImage('page1', 'png'); } }, 'Page 1 PNG'),
       el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { win && win.downloadImage('page2', 'png'); } }, 'Page 2 PNG'),
       el('button', { class: 'btn ghost sm', type: 'button', onclick: function () { win && win.print(); } }, 'Print'));
-    modal('Leave application', el('div', {}, bar, ifr));
+    var mm = modal('Leave application', el('div', {}, bar, ifr));
+    if (rec) { var acts = actionButtons(rec, function () { mm.close(); if (after) after(); }, true); if (acts.childNodes.length) bar.appendChild(acts); }
     mountModule('leave', ifr, function (w) {
       win = w; w.setViewMode(true);
       w.setFormData(Object.assign({}, r.form, { signatureData: r.signatureData || '' }));
@@ -773,7 +819,7 @@ function leaveApply(root) {
       p.missing.length ? el('div', { class: 'card', style: 'border-left:5px solid #D28B25' }, el('b', { text: 'Your profile is missing: ' + p.missing.join(', ') + '.' }), ' These are filled into the form automatically. ',
         el('button', { class: 'btn sm amber', type: 'button', onclick: function () { go('staff', { profile: App.user.id }); } }, 'Complete my profile')) : null,
       p.signatureData ? null : el('div', { class: 'card muted', text: 'Tip: save your signature in your profile and it will appear on the form automatically.' }),
-      el('div', { class: 'row', style: 'margin-bottom:10px' }, submit), ifr));
+      el('div', { class: 'row', style: 'margin-bottom:10px' }, submit, zoomButtons(function () { return win; })), ifr));
     mountModule('leave', ifr, function (w) { win = w; w.setFormData(Object.assign({}, p.form, { signatureData: p.signatureData || '' })); w.setBalance(p.balance.entitled, p.takenByYear); })
       .catch(function (e) { toast(e.message, true); });
   }, function (e) { fail(root, e); });
