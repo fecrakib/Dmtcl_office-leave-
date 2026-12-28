@@ -31,3 +31,7 @@ nav#nav button.on{background:rgba(255,255,255,.18);color:#fff;border:1px solid r
 .htable .sumb tr{cursor:default}
 .htable .sumb tr:nth-child(odd) td{background:#F7FBF8}
 .htable .sumb tr:nth-child(even) td{background:#fff}
+.hyear{margin-bottom:18px}
+.yh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 0 8px;padding:9px 12px;background:#E2F3E8;border-left:5px solid #0B7A4B;border-radius:10px;color:#0B3D2A}
+.yh b{font-size:19px}
+.yh span{font-size:13px}
